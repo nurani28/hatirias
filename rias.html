@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hati Rias ❤️</title>
+
+<style>
+html,
+body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #000;
+}
+
+canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+}
+</style>
+</head>
+
+<body>
+<canvas id="heart"></canvas>
+
+<audio id="bgMusic" loop>
+        <source src="musikkk.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        const music = document.getElementById("bgMusic");
+
+        function playMusic() {
+            music.play().catch(() => {});
+            document.removeEventListener("click", playMusic);
+            document.removeEventListener("touchstart", playMusic);
+        }
+
+        document.addEventListener("click", playMusic);
+        document.addEventListener("touchstart", playMusic);
+
+        // kode animasi hati kamu di bawah sini...
+    </script>
+    
+<script>
+window.requestAnimationFrame =
+    window.requestAnimationFrame ||
+    window.webkitRequestAnimationFrame ||
+    window.mozRequestAnimationFrame ||
+    function(callback) {
+        return setTimeout(callback, 1000 / 60);
+    };
+
+const mobile = /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini/i.test(
+    (navigator.userAgent || navigator.vendor || window.opera).toLowerCase()
+);
+
+const canvas = document.getElementById("heart");
+const ctx = canvas.getContext("2d");
+
+let width, height;
+let pointsOrigin = [];
+let targetPoints = [];
+let heartPointsCount = 0;
+
+const rand = Math.random;
+const traceCount = mobile ? 20 : 50;
+const dr = mobile ? 0.3 : 0.1;
+
+function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    width = canvas.width;
+    height = canvas.height;
+
+    createHeartPoints();
+
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, width, height);
+}
+
+function heartPosition(rad) {
+    return [
+        Math.pow(Math.sin(rad), 3),
+        -(
+            15 * Math.cos(rad) -
+            5 * Math.cos(2 * rad) -
+            2 * Math.cos(3 * rad) -
+            Math.cos(4 * rad)
+        )
+    ];
+}
+
+function scaleAndTranslate(pos, sx, sy, dx, dy) {
+    return [
+        dx + pos[0] * sx,
+        dy + pos[1] * sy
+    ];
+}
+
+function createHeartPoints() {
+    pointsOrigin = [];
+
+    const scale = Math.min(width, height) * 0.025;
+
+    for (let i = 0; i < Math.PI * 2; i += dr)
+        pointsOrigin.push(
+            scaleAndTranslate(
+                heartPosition(i),
+                scale * 10,
+                scale * 0.6,
+                0,
+                0
+            )
+        );
+
+    for (let i = 0; i < Math.PI * 2; i += dr)
+        pointsOrigin.push(
+            scaleAndTranslate(
+                heartPosition(i),
+                scale * 8,
+                scale * 0.5,
+                0,
+                0
+            )
+        );
+
+    for (let i = 0; i < Math.PI * 2; i += dr)
+        pointsOrigin.push(
+            scaleAndTranslate(
+                heartPosition(i),
+                scale * 6,
+                scale * 0.4,
+                0,
+                0
+            )
+        );
+
+    heartPointsCount = pointsOrigin.length;
+}
+
+function pulse(kx, ky) {
+    for (let i = 0; i < pointsOrigin.length; i++) {
+        targetPoints[i] = [
+            kx * pointsOrigin[i][0] + width / 2,
+            ky * pointsOrigin[i][1] + height * 0.45
+        ];
+    }
+}
+
+function drawText() {
+    const fontSize = Math.max(
+        24,
+        Math.min(width, height) * 0.05
+    );
+
+    ctx.font = `${fontSize}px Arial`;
+    ctx.fillStyle = "lightblue";
+    ctx.textAlign = "center";
+    ctx.fillText(
+        "I love you sayangkuu ❤️",
+        width / 2,
+        height * 0.82
+    );
+}
+
+resizeCanvas();
+window.addEventListener("resize", resizeCanvas);
+
+const particles = [];
+
+function initParticles() {
+    particles.length = 0;
+
+    for (let i = 0; i < heartPointsCount; i++) {
+        const x = rand() * width;
+        const y = rand() * height;
+
+        particles.push({
+            vx: 0,
+            vy: 0,
+            R: 2,
+            speed: rand() + 5,
+            q: ~~(rand() * heartPointsCount),
+            D: 2 * (i % 2) - 1,
+            force: 0.2 * rand() + 0.7,
+            f: "rgba(51,204,255,0.8)",
+            trace: Array.from(
+                { length: traceCount },
+                () => ({ x, y })
+            )
+        });
+    }
+}
+
+initParticles();
+
+const config = {
+    traceK: 0.4,
+    timeDelta: 0.6
+};
+
+let time = 0;
+
+function loop() {
+    const n = -Math.cos(time);
+
+    pulse(
+        (1 + n) * 0.5,
+        (1 + n) * 0.5
+    );
+
+    time += (
+        Math.sin(time) < 0
+            ? 9
+            : n > 0.8
+            ? 0.2
+            : 1
+    ) * config.timeDelta;
+
+    ctx.fillStyle = "rgba(0,0,0,0.1)";
+    ctx.fillRect(0, 0, width, height);
+
+    for (let i = particles.length; i--;) {
+        const p = particles[i];
+        const q = targetPoints[p.q];
+
+        const dx = p.trace[0].x - q[0];
+        const dy = p.trace[0].y - q[1];
+        const length = Math.sqrt(dx * dx + dy * dy);
+
+        if (length < 10) {
+            if (rand() > 0.95) {
+                p.q = ~~(rand() * heartPointsCount);
+            } else {
+                if (rand() > 0.99) p.D *= -1;
+
+                p.q = (p.q + p.D) % heartPointsCount;
+
+                if (p.q < 0)
+                    p.q += heartPointsCount;
+            }
+        }
+
+        p.vx += (-dx / length) * p.speed;
+        p.vy += (-dy / length) * p.speed;
+
+        p.trace[0].x += p.vx;
+        p.trace[0].y += p.vy;
+
+        p.vx *= p.force;
+        p.vy *= p.force;
+
+        for (let k = 0; k < p.trace.length - 1; k++) {
+            const T = p.trace[k];
+            const N = p.trace[k + 1];
+
+            N.x -= config.traceK * (N.x - T.x);
+            N.y -= config.traceK * (N.y - T.y);
+        }
+
+        ctx.fillStyle = p.f;
+
+        p.trace.forEach(t => {
+            ctx.fillRect(t.x, t.y, 1, 1);
+        });
+    }
+
+    drawText();
+
+    requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+</body>
+</html>
